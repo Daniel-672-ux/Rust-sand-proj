@@ -4,5 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-raylib = "6.0.0"
+raylib = { version = "6.0.0", features = ["SUPPORT_IMAGE_GENERATION"] }
 rand = "0.10.5"
+num = "0.4.3"
+num-traits = "0.2.19"
+num-derive = "0.5.1"

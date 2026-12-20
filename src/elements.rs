@@ -1,5 +1,6 @@
 
 use std::os::raw::c_uint;
+use num_derive::FromPrimitive;
 use raylib::ffi::__va_start;
 use raylib::prelude::*;
 
@@ -16,18 +17,18 @@ pub enum Movement{
 
 
 // Materials in the sandbox. To add one: add id here before count, add matching row to elements table
-#[derive(Default, PartialEq, Copy, Clone)]
+#[derive(Clone, Copy, Default, FromPrimitive, PartialEq)]
 pub enum ElementId {
     #[default]
-    Empty,
-    Sand,
-    Water,
-    Stone,
-    Wood,
-    Fire,
-    Smoke,
-    Ember,
-    Count
+    Empty = 0,
+    Sand = 1,
+    Water = 2,
+    Stone = 3,
+    Wood = 4,
+    Fire = 5,
+    Smoke = 6,
+    Ember = 7,
+    Count = 8
 }
 
 #[derive(Default, PartialEq, Copy, Clone)]
@@ -193,7 +194,8 @@ pub static  ELEMENTS: [Element; 8] =
  ];
 
 pub fn element_def(id: ElementId ) -> &'static Element{
-    return &ELEMENTS[id as usize]
+    &ELEMENTS[id as usize]
+
 }
 
 fn main(){
