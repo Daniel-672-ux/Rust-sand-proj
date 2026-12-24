@@ -2,7 +2,6 @@ use std::any::Any;
 use std::cmp::max;
 use std::mem::swap;
 use rand::random;
-use raylib::ffi::abs;
 use crate::elements;
 use crate::elements::{element_def, Element, ElementId, Movement};
 
@@ -26,7 +25,9 @@ pub struct Grid{
 
 }
 
-
+pub fn chance(out_of_256: u8) -> bool {
+    random::<u8>() < out_of_256
+}
 impl Grid {
     pub fn new(width: u32, height: u32) -> Self {
         let length = width * height;
@@ -63,9 +64,7 @@ impl Grid {
     pub fn coin_flip() -> bool {
         random::<bool>()
     }
-    pub fn chance(out_of_256: i8) {
-        todo!()
-    }
+
     //getter functions for cells and simulation
 
     pub fn get_cell<'a>(&'a mut self, i: usize) -> &'a mut Cell {
@@ -202,14 +201,42 @@ impl Grid {
         self.try_sideways(x, y, -dir, reach);
     }
 
-    pub fn update_lifetime(&mut self, x: i32, y: i32) {
-        todo!()
+    pub fn update_lifetime(&mut self, x: i32, y: i32) -> bool {
+        let mut c =  self.get_index(x as u32, y as u32);
+        let def : Element = *element_def(self.cell[c].element_id);
+        if def.lifetime_max == 0 { return false; }
+        if self.cell[c].life > 0 {
+            self.cell[c].life -= 1;
+            return false;
+        }
+        self.set(x, y, def.decays_into);
+        return true;
     }
-    pub fn update_burning(&mut self, x: i32, y: i32) {
-        todo!()
+    pub fn update_burning(&mut self, x: i32, y: i32) -> bool {
+        for dy in -1..=1{
+            for dx in -1..=1 {
+                let nx = x + dx;
+                let ny = y + dy;
+                if dx == 0 && dy == 0 || !self.in_bounds(nx, ny) { continue; }
+
+                let neighbor : &Element = element_def(self.get_cell(self.get_index(nx as u32, ny as u32)).element_id);
+                if neighbor.extinguishes{
+                    self.set(x,y,element_def(self.get_cell_at(nx as u32, ny as u32).element_id).decays_into);
+                    return true;
+                }
+
+                if neighbor.flammability > 0 && chance(neighbor.flammability) {
+                    self.set(nx,ny, neighbor.burns_into)
+                }
+            }
+        }
+        return false;
     }
-    pub fn update_emission(&mut self, x: i32, y: i32) {
-        todo!()
+    pub fn update_emission(&mut self, x: u32, y: u32) {
+        let def = element_def(self.get_cell_at(x, y).element_id);
+        if def.emit_chance == 0 || !chance(def.emit_chance) {return;}
+
+        let ex: u32 = x + (random::<u32>() % 3) -1;
     }
 
 
@@ -226,6 +253,10 @@ impl Grid {
                     continue;
                 }
                 self.cell[idx].curr_step = self.frame;
+
+                if self.update_lifetime(x as i32, y as i32) {continue;}
+                if element_def(self.cell[idx].element_id).ignites && self.update_burning(x as i32,y as i32) {continue;}
+                self.update_emission(x,y);
 
                 let element = element_def(self.cell[idx].element_id);
                 match element.movement {

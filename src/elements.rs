@@ -1,7 +1,6 @@
 
 use std::os::raw::c_uint;
 use num_derive::FromPrimitive;
-use raylib::ffi::__va_start;
 use raylib::prelude::*;
 
 
@@ -45,32 +44,43 @@ pub struct  Element{
     //if lifetime max > 0, lifetime = random number between min and max then becomes decays_into
     pub lifetime_min : u8,
     pub lifetime_max: u8,
-    pub decays_into : ElementId
+    pub decays_into : ElementId,
 
     //Burning
+    pub flammability: u8,
+    pub burns_into : ElementId,
+    pub ignites: bool,
+    pub extinguishes: bool,
 
     //Emission
+
+    pub emits: ElementId,
+    pub emit_chance: u8
 
 }
 
 impl Element{
     fn new(id: &'static str, color: Color, color_jitter: u8, flickers: bool,
-           movement: Movement, density: u8, dispersion: u8, lifetime_min: u8,
-    lifetime_max: u8, decays_into: ElementId) -> Self{
+           movement: Movement, density: u8, dispersion: u8,
+           lifetime_min: u8, lifetime_max: u8, decays_into: ElementId,
+           flammability: u8, burns_into: ElementId, ignites: bool, extinguishes: bool,
+           emits: ElementId, emit_chance: u8) -> Self{
         Self{
             id, color, color_jitter, flickers,
-            movement, density, dispersion, lifetime_min,
-            lifetime_max, decays_into
+            movement, density, dispersion,
+            lifetime_min, lifetime_max, decays_into,
+            flammability, burns_into, ignites, extinguishes,
+            emits, emit_chance
         }
     }
     //Default setter function meant to save time currently doesn't work with static declaration
-     //fn default()->Self{
-       // Self{
-          //  id: " ", color: Color::new(0,0,0,0), color_jitter: 0, flickers: false, movement: Movement::None,
-          //  density:0, dispersion:0, lifetime_min:0,
-          //  lifetime_max:0, decays_into:ElementId::Empty
-       // }
-   // }
+     pub const fn default()->Self{
+        Self{
+            id: " ", color: Color::new(0,0,0,0), color_jitter: 0, flickers: false, movement: Movement::None,
+           density:0, dispersion:0, lifetime_min:0,
+            lifetime_max:0, decays_into:ElementId::Empty, flammability: 0, burns_into : ElementId::Fire, ignites: false, extinguishes: false, emits: ElementId::Empty, emit_chance: 0
+       }
+    }
 }
 
 
@@ -79,17 +89,8 @@ pub static  ELEMENTS: [Element; 8] =
     Element{
         id:"Empty",
         color: Color::new(20, 20, 26, 255),
-        color_jitter: 0, //brightness variation
-        flickers: false, //re-roll brightness every frame
-        movement: Movement::None,
-        density : 0, //can push aside liquids/ gases lighter than self
-        dispersion : 0, //liquids/gases: max cells sideways per frame
+        ..Element::default()
 
-
-        //if lifetime max > 0, lifetime = random number between min and max then becomes decays_into
-        lifetime_min : 0,
-        lifetime_max: 0,
-        decays_into: ElementId::Empty,
     }, // empty
 
     Element{
@@ -98,52 +99,45 @@ pub static  ELEMENTS: [Element; 8] =
         color_jitter: 24,
         movement: Movement::Powder,
         density: 150,
-        flickers: false,
-        dispersion: 0,
-        lifetime_min:0,
-        lifetime_max:0,
-        decays_into: ElementId::Empty
+        ..Element::default()
+
     }, // sand
 
     Element{
         id:"Water",
         color: Color::new(48, 110, 220, 255),
         color_jitter: 10,
-        flickers: false,
+
         movement: Movement::Liquid,
         density : 100,
         dispersion : 5,
 
-        lifetime_min :0,
-        lifetime_max: 0,
-        decays_into : ElementId::Water,
+
+        extinguishes: true,
+
+        ..Element::default()
     }, // water
 
     Element{
         id:"Stone",
         color: Color::new(120, 120, 128, 255),
         color_jitter: 18,
-        flickers: false,
-        movement: Movement::None,
+
         density : 255,
-        dispersion :0 ,
-        lifetime_min :0,
-        lifetime_max: 0,
-        decays_into : ElementId::Stone,
+        ..Element::default()
     } , //stone
 
     Element{
         id:"Wood",
         color: Color::new(115, 74, 42, 255),
         color_jitter: 16,
-        flickers: false,
-        movement: Movement::None,
+
         density : 255,
-        dispersion : 0,
-        lifetime_min :0,
-        lifetime_max: 0,
-        decays_into : ElementId::Wood,
-        //burns_into : ElementId::Ember
+
+        flammability: 8,
+        burns_into: ElementId::Ember,
+        ..Element::default()
+
     } , // wood
 
     Element{
@@ -156,8 +150,12 @@ pub static  ELEMENTS: [Element; 8] =
         dispersion : 1,
         lifetime_min :15,
         lifetime_max: 45,
-        decays_into : ElementId::Stone
-        //ignites: true
+        decays_into : ElementId::Smoke,
+
+
+
+        ignites: true,
+       ..Element::default()
 
     } , // fire
 
@@ -165,13 +163,13 @@ pub static  ELEMENTS: [Element; 8] =
         id:"Smoke",
         color: Color::new(70, 70, 74, 255),
         color_jitter: 12,
-        flickers: false,
+
         movement: Movement::Gas,
         density : 2,
         dispersion : 2,
         lifetime_min :40,
         lifetime_max: 120,
-        decays_into : ElementId::Empty,
+        ..Element::default()
 
     } , // smoke
 
@@ -180,16 +178,20 @@ pub static  ELEMENTS: [Element; 8] =
         color: Color::new(230, 70, 20, 255),
         color_jitter: 40,
         flickers: true,
-        movement: Movement::None,
+
         density : 255,
         dispersion : 0,
         lifetime_min :60,
         lifetime_max: 160,
-        decays_into : ElementId::Smoke
-        //ignites: true
-        //emits: ElementId::Fire
-        //emitChance: 40
+        decays_into : ElementId::Smoke,
 
+
+        ignites: true,
+
+
+        emits: ElementId::Fire,
+        emit_chance: 40,
+        ..Element::default()
     } // ember
  ];
 

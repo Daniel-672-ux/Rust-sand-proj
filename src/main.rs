@@ -5,10 +5,9 @@ pub mod elements;
 pub mod renderer;
 pub mod Ui;
 
-use raylib::ffi::{CloseWindow, SetTargetFPS, WindowShouldClose};
 
 use crate::main_vars::{App, update_draw_frame};
-use raylib::prelude::*;
+
 
 
 mod main_vars {
@@ -16,11 +15,9 @@ mod main_vars {
     use crate::elements::ElementId;
     use crate::grid::Grid;
     use crate::renderer::Renderer;
-    use raylib::ffi::MouseButton::{MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT};
-    use raylib::ffi::{BeginDrawing, ClearBackground, Color, EndDrawing, GetMousePosition, GetScreenHeight, GetScreenWidth, IsMouseButtonDown, Vector2};
-    use raylib::prelude::Rectangle;
-    use raylib::{RaylibHandle, RaylibThread};
-    use std::ffi::c_int;
+    use raylib::prelude::*;
+
+
 
     pub const KgridWidth: u32 = 320;
     pub const KgridHeight: u32 = 180;
@@ -36,7 +33,7 @@ mod main_vars {
     }
     pub struct AppRender{}
 impl App{
-        pub fn new(rl:RaylibHandle, thread: RaylibThread ) -> Self{
+        pub fn new(rl:&mut RaylibHandle, thread: &RaylibThread ) -> Self{
             let mut grid = Grid::new(KgridWidth, KgridHeight);
             let mut render = Renderer::new(rl, thread, &grid);
 
@@ -54,45 +51,44 @@ impl App{
         }
 
     }
-    unsafe fn mouse_to_grid(grid: &Grid,) -> (i32, i32){
-        let mouse : Vector2 = GetMousePosition();
-        let X = mouse.x as i32 * grid.width as i32 / GetScreenWidth() as i32;
-        let Y = mouse.y as i32 * grid.height as i32 / GetScreenHeight() as i32;
-        (X, Y)
+    fn mouse_to_grid(rl: &RaylibHandle, grid: &Grid) -> (i32, i32) {
+        let mouse = rl.get_mouse_position();
+        let x = mouse.x as i32 * grid.width as i32 / rl.get_screen_width();
+        let y = mouse.y as i32 * grid.height as i32 / rl.get_screen_height();
+        (x, y)
     }
-    pub unsafe fn update_draw_frame(app: &mut App){
-        UiState::handle_ui_input(&mut app.ui, &mut app.grid);
+    pub fn update_draw_frame(rl: &mut RaylibHandle, thread: &RaylibThread, app: &mut App) {
+        app.ui.handle_ui_input(rl, &mut app.grid);
 
-        let paint: bool = IsMouseButtonDown(MOUSE_BUTTON_LEFT as c_int);
-        let erasing : bool = IsMouseButtonDown(MOUSE_BUTTON_RIGHT as c_int);
+        let paint = rl.is_mouse_button_down(MouseButton::MOUSE_BUTTON_LEFT);
+        let erasing = rl.is_mouse_button_down(MouseButton::MOUSE_BUTTON_RIGHT);
 
-        if (paint || erasing) && !is_mouse_over_ui(){
-
-            let (x,y) = mouse_to_grid(&app.grid);
-            if !app.stroking{  // determines new stroke
+        if (paint || erasing) && !is_mouse_over_ui(rl) {
+            let (x, y) = mouse_to_grid(rl, &app.grid);
+            if !app.stroking {
                 app.lastx = x as u32;
                 app.lasty = y as u32;
             }
-            app.grid.paint_line(app.lastx as i32, app.lasty as i32, x, y, app.ui.brush_radius as i32, if erasing{ElementId::Empty} else {app.ui.selected}  );
+            let elem = if erasing { ElementId::Empty } else { app.ui.selected };
+            app.grid.paint_line(app.lastx as i32, app.lasty as i32, x, y, app.ui.brush_radius as i32, elem);
             app.lastx = x as u32;
             app.lasty = y as u32;
             app.stroking = true;
-        }
-        else {
+        } else {
             app.stroking = false;
         }
-        if !app.ui.paused{app.grid.step()};
-        BeginDrawing();
-        ClearBackground(Color::BLACK);
-        let screen : Rectangle = Rectangle {
-            x:0f32,
-            y:0f32,
-            width:GetScreenWidth() as f32,
-            height:GetScreenHeight() as f32,
-            };
-        app.renderer.draw(&app.grid, screen);
-        UiState::draw_ui(app.ui, &app.grid);
-        EndDrawing();
+
+        if !app.ui.paused {
+            app.grid.step();
+        }
+
+        // BeginDrawing + EndDrawing are now RAII-scoped via `d`
+        let mut d = rl.begin_drawing(thread);
+        d.clear_background(Color::BLACK);
+
+        let screen = Rectangle::new(0.0, 0.0, d.get_screen_width() as f32, d.get_screen_height() as f32);
+        app.renderer.draw(&mut d, &app.grid, screen);
+        app.ui.draw_ui(&mut d, &app.grid);
     }
 
 }// modspace
@@ -103,16 +99,20 @@ fn main() {
     unsafe {
 
 
-        let (rl, thread) = init()
+        let (mut rl, thread) = raylib::init()
             .size(1280, 720)
             .title("RustGrain")
             .vsync()
             .msaa_4x()
             .build();
-        let mut app = App::new(rl, thread);
-        SetTargetFPS(60);
-        while !WindowShouldClose(){update_draw_frame(&mut app )}
+        rl.set_target_fps(60);
+        let mut app = App::new( &mut rl, &thread);
 
-        CloseWindow();
+        while !rl.window_should_close(){update_draw_frame(
+            &mut rl,
+            &thread,
+            &mut app )}
+
+
     }
 }

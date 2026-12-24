@@ -1,6 +1,5 @@
 
-use raylib;
-use raylib::ffi::{Color, DrawTexturePro, PixelFormat, Rectangle, Texture, TextureFilter, UpdateTexture, Vector2};
+use raylib::prelude::*;
 use raylib::prelude::Texture2D;
 use raylib::{RaylibHandle, RaylibThread};
 use raylib::core::texture::Image;
@@ -24,13 +23,13 @@ pub struct Renderer{
     pub pixels : Vec<Color>,
     frame : u32,
     pub texture : Texture2D,
-    rl :RaylibHandle,
-    thread : RaylibThread,
+
+
 }
 
 
 impl Renderer{
-    pub fn new(mut rl: RaylibHandle, thread: RaylibThread, grid: &Grid) -> Self{
+    pub fn new(mut rl: &mut RaylibHandle, thread: &RaylibThread, grid: &Grid) -> Self{
         let width = grid.width;
         let height = grid.height;
 
@@ -40,12 +39,12 @@ impl Renderer{
         image.set_format(PixelFormat::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
 
         let  texture = rl
-            .load_texture_from_image(&thread, &image)
+            .load_texture_from_image(thread, &image)
             .expect("Failed to load texture from image");
 
         texture.set_texture_filter(&thread, TextureFilter::TEXTURE_FILTER_POINT);
 
-        Self{pixels, texture, frame: 0, rl, thread}
+        Self{pixels, texture, frame: 0}
     }
     // renderer should automatically drop through raylibhandle drop functions
 
@@ -70,7 +69,7 @@ impl Renderer{
         }
     }
 
-    pub fn draw(&mut self, grid: &Grid, dest: Rectangle) {
+    pub fn draw(&mut self, d: &mut RaylibDrawHandle, grid: &Grid, dest: Rectangle) {
         for y in 0..grid.height{
             for x in 0..grid.width{
                 self.pixels[(y * grid.width + x) as usize] = self.cell_color(&grid, x as i32, y as i32);
@@ -89,7 +88,7 @@ impl Renderer{
         height: grid.height as f32
     };
     unsafe {
-        DrawTexturePro(*self.texture, src, dest,  Vector2::new(0.0, 0.0) , 0.0, Color::WHITE)
+        d.draw_texture_pro(&self.texture, src, dest,  Vector2::new(0.0, 0.0) , 0.0, Color::WHITE)
     }
     }
 }
