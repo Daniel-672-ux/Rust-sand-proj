@@ -29,7 +29,7 @@ pub struct Renderer{
 
 
 impl Renderer{
-    pub fn new(mut rl: &mut RaylibHandle, thread: &RaylibThread, grid: &Grid) -> Self{
+    pub fn new(rl: &mut RaylibHandle, thread: &RaylibThread, grid: &Grid) -> Self{
         let width = grid.width;
         let height = grid.height;
 
@@ -59,7 +59,7 @@ impl Renderer{
         } else {
             c.shade as i32
         };
-        let offset = (shade as i32 - 128) * def.color_jitter as i32 / 128;
+        let offset = (shade - 128) * def.color_jitter as i32 / 128;
 
         Color {
             r: (def.color.r as i32 + offset).clamp(0, 255) as u8,
@@ -87,9 +87,9 @@ impl Renderer{
         width: grid.width as f32,
         height: grid.height as f32
     };
-    unsafe {
+
         d.draw_texture_pro(&self.texture, src, dest,  Vector2::new(0.0, 0.0) , 0.0, Color::WHITE)
-    }
+
     }
 }
 

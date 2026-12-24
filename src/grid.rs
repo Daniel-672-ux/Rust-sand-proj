@@ -1,8 +1,7 @@
-use std::any::Any;
+
 use std::cmp::max;
-use std::mem::swap;
+
 use rand::random;
-use crate::elements;
 use crate::elements::{element_def, Element, ElementId, Movement};
 
 #[derive(Default, Copy, Clone)]
@@ -67,7 +66,7 @@ impl Grid {
 
     //getter functions for cells and simulation
 
-    pub fn get_cell<'a>(&'a mut self, i: usize) -> &'a mut Cell {
+    pub fn get_cell(&mut self, i: usize) -> &mut Cell {
         &mut self.cell[i]
     }
     pub fn get_curr_step(&self) -> u8 {
@@ -98,7 +97,7 @@ impl Grid {
         if target.lastDisplaced == self.frame { return false; }
         let targetdef: Element = *element_def(target.element_id);
         let fluid: bool = targetdef.movement == Movement::Gas || targetdef.movement == Movement::Liquid;
-        return fluid && element_def(mover).density > targetdef.density;
+        fluid && element_def(mover).density > targetdef.density
     }
     pub fn swap_cells(&mut self, x: i32, y: i32, toX: i32, toY: i32) {
         let idx = self.get_index(x as u32, y as u32);
@@ -112,7 +111,7 @@ impl Grid {
     pub fn try_move(&mut self, x: i32, y: i32, toX: i32, toY: i32) -> bool {
         if !self.can_move_into(self.get_cell_at(x as u32, y as u32, ).element_id, toX, toY) { return false }
         self.swap_cells(x, y, toX, toY);
-        return true;
+        true
     }
     pub fn try_sideways(&mut self, x: i32, y: i32, dir: i32, reach: i32) -> bool {
         let mover: ElementId = self.get_cell_at(x as u32, y as u32).element_id;
@@ -124,7 +123,7 @@ impl Grid {
         }
         if target_x == x { return false; }
         self.swap_cells(x, y, target_x, y);
-        return true;
+        true
     }
 
     //Drawing functions
@@ -139,7 +138,7 @@ impl Grid {
 
 
         let def: &Element = element_def(element);
-        if def.lifetime_max == 0 { c.life = def.lifetime_max } else { c.life = def.lifetime_min + rand::random::<u8>() % (def.lifetime_max - def.lifetime_min + 1) }
+        if def.lifetime_max == 0 { c.life = def.lifetime_max } else { c.life = def.lifetime_min + random::<u8>() % (def.lifetime_max - def.lifetime_min + 1) }
     }
     //Builds a circle out of the chosen element
     pub fn paint_circle(&mut self, cx: i32, cy: i32, radius: i32, element: ElementId) {
@@ -202,7 +201,7 @@ impl Grid {
     }
 
     pub fn update_lifetime(&mut self, x: i32, y: i32) -> bool {
-        let mut c =  self.get_index(x as u32, y as u32);
+        let c =  self.get_index(x as u32, y as u32);
         let def : Element = *element_def(self.cell[c].element_id);
         if def.lifetime_max == 0 { return false; }
         if self.cell[c].life > 0 {
@@ -210,7 +209,7 @@ impl Grid {
             return false;
         }
         self.set(x, y, def.decays_into);
-        return true;
+        true
     }
     pub fn update_burning(&mut self, x: i32, y: i32) -> bool {
         for dy in -1..=1{
@@ -230,13 +229,14 @@ impl Grid {
                 }
             }
         }
-        return false;
+        false
     }
     pub fn update_emission(&mut self, x: u32, y: u32) {
         let def = element_def(self.get_cell_at(x, y).element_id);
         if def.emit_chance == 0 || !chance(def.emit_chance) {return;}
 
         let ex: u32 = x + (random::<u32>() % 3) -1;
+        if self.is_empty(ex as i32, y as i32 - 1i32){ self.set(ex as i32, (y - 1) as i32, def.emits)}
     }
 
 
@@ -260,10 +260,10 @@ impl Grid {
 
                 let element = element_def(self.cell[idx].element_id);
                 match element.movement {
-                    elements::Movement::None => {}
-                    elements::Movement::Powder => self.update_powder(x as i32, y as i32),
-                    elements::Movement::Liquid => self.update_liquid(x as i32, y as i32),
-                    elements::Movement::Gas => self.update_gas(x as i32, y as i32),
+                    Movement::None => {}
+                    Movement::Powder => self.update_powder(x as i32, y as i32),
+                    Movement::Liquid => self.update_liquid(x as i32, y as i32),
+                    Movement::Gas => self.update_gas(x as i32, y as i32),
                 }
             }
         }

@@ -4,8 +4,6 @@ use crate::grid::Grid;
 use raylib::prelude::*;
 
 
-
-
 #[derive(Clone, Copy)]
 pub struct UiState{
     pub selected : ElementId,
@@ -29,7 +27,6 @@ pub mod ui{
     use crate::grid::Grid;
     use raylib::prelude::Color;
     use raylib::prelude::*;
-    use std::os::raw::c_char;
 
     pub const Max_brush_radius: u8 = 30;
 

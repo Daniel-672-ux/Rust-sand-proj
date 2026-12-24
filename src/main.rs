@@ -31,11 +31,11 @@ mod main_vars {
         pub lastx: u32,
         pub lasty: u32,
     }
-    pub struct AppRender{}
+   
 impl App{
         pub fn new(rl:&mut RaylibHandle, thread: &RaylibThread ) -> Self{
-            let mut grid = Grid::new(KgridWidth, KgridHeight);
-            let mut render = Renderer::new(rl, thread, &grid);
+            let grid = Grid::new(KgridWidth, KgridHeight);
+            let render = Renderer::new(rl, thread, &grid);
 
             App
             {
@@ -96,7 +96,7 @@ impl App{
 
 
 fn main() {
-    unsafe {
+    
 
 
         let (mut rl, thread) = raylib::init()
@@ -114,5 +114,5 @@ fn main() {
             &mut app )}
 
 
-    }
+    
 }
