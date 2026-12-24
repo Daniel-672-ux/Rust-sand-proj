@@ -1,7 +1,6 @@
 use num_derive::FromPrimitive;
 use raylib::prelude::*;
 
-
 #[derive(Default, PartialEq, Copy, Clone)]
 pub enum Movement{
     #[default]
@@ -24,7 +23,9 @@ pub enum ElementId {
     Fire = 5,
     Smoke = 6,
     Ember = 7,
-    Count = 8
+    Gasoline = 8,
+    GasVapor = 9,
+    Count = 10
 }
 
 #[derive(Default, PartialEq, Copy, Clone)]
@@ -57,7 +58,6 @@ pub struct  Element{
 }
 
 impl Element{
-    #[warn(dead_code)]
     fn new(id: &'static str, color: Color, color_jitter: u8, flickers: bool,
            movement: Movement, density: u8, dispersion: u8,
            lifetime_min: u8, lifetime_max: u8, decays_into: ElementId,
@@ -82,7 +82,7 @@ impl Element{
 }
 
 
-pub static  ELEMENTS: [Element; 8] =
+pub static  ELEMENTS: [Element; 10] =
     [
     Element{
         id:"Empty",
@@ -190,7 +190,39 @@ pub static  ELEMENTS: [Element; 8] =
         emits: ElementId::Fire,
         emit_chance: 40,
         ..Element::default()
-    } // ember
+    }, // ember
+    Element{
+        id:"Gasoline",
+        color: Color::new(160, 160, 40, 255),
+        color_jitter: 10,
+
+        movement: Movement::Liquid,
+        density: 50,
+        dispersion: 5,
+        lifetime_min :60,
+        lifetime_max: 160,
+        decays_into : ElementId::Gasoline,
+
+        flammability: 140,
+
+        emits: ElementId::GasVapor,
+        emit_chance: 50,
+        ..Element::default()
+    }, //Gasoline
+    Element{
+        id: "GasVapor",
+        color: Color::new(160, 160, 40, 140),
+        color_jitter: 10,
+
+        movement: Movement::Gas,
+        density: 5,
+        dispersion: 2,
+       
+
+        flammability: 150,
+        burns_into: ElementId::Fire,
+        ..Element::default()
+    }, //Gas Vapor
  ];
 
 pub fn element_def(id: ElementId ) -> &'static Element{

@@ -135,6 +135,7 @@ impl Grid {
         let c = &mut self.cell[idx];
         c.element_id = element;
         c.shade = random();
+        c.curr_step = self.frame;
 
 
         let def: &Element = element_def(element);
@@ -220,7 +221,8 @@ impl Grid {
 
                 let neighbor : &Element = element_def(self.get_cell(self.get_index(nx as u32, ny as u32)).element_id);
                 if neighbor.extinguishes{
-                    self.set(x,y,element_def(self.get_cell_at(nx as u32, ny as u32).element_id).decays_into);
+                    let self_def = element_def(self.get_cell_at(x as u32, y as u32).element_id);
+                    self.set(x, y, self_def.decays_into);
                     return true;
                 }
 
@@ -231,12 +233,12 @@ impl Grid {
         }
         false
     }
-    pub fn update_emission(&mut self, x: u32, y: u32) {
-        let def = element_def(self.get_cell_at(x, y).element_id);
+    pub fn update_emission(&mut self, x: i32, y: i32) {
+        let def = element_def(self.get_cell_at(x as u32, y as u32).element_id);
         if def.emit_chance == 0 || !chance(def.emit_chance) {return;}
 
-        let ex: u32 = x + (random::<u32>() % 3) -1;
-        if self.is_empty(ex as i32, y as i32 - 1i32){ self.set(ex as i32, (y - 1) as i32, def.emits)}
+        let ex = x + (random::<i32>() % 3) -1;
+        if self.is_empty(ex, y - 1i32){ self.set(ex, (y - 1), def.emits)}
     }
 
 
@@ -256,7 +258,7 @@ impl Grid {
 
                 if self.update_lifetime(x as i32, y as i32) {continue;}
                 if element_def(self.cell[idx].element_id).ignites && self.update_burning(x as i32,y as i32) {continue;}
-                self.update_emission(x,y);
+                self.update_emission(x as i32,y as i32);
 
                 let element = element_def(self.cell[idx].element_id);
                 match element.movement {
