@@ -57,6 +57,7 @@ pub struct  Element{
 }
 
 impl Element{
+    #[warn(dead_code)]
     fn new(id: &'static str, color: Color, color_jitter: u8, flickers: bool,
            movement: Movement, density: u8, dispersion: u8,
            lifetime_min: u8, lifetime_max: u8, decays_into: ElementId,

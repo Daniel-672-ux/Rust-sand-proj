@@ -10,7 +10,7 @@ pub struct Cell {
     pub shade : u8,
     pub life : u8,
     curr_step : u8,
-    lastDisplaced: u8
+    last_displaced: u8
 }
 #[derive( Clone, )]
 pub struct Grid{
@@ -87,30 +87,30 @@ impl Grid {
     }
 
     //functions for movement and swaps
-    pub fn can_move_into(&mut self, mover: ElementId, toX: i32, toY: i32) -> bool {
-        if !self.in_bounds(toX, toY) { return false; }
-        let target: Cell = *self.get_cell(self.get_index(toX as u32, toY as u32));
+    pub fn can_move_into(&mut self, mover: ElementId, to_x: i32, to_y: i32) -> bool {
+        if !self.in_bounds(to_x, to_y) { return false; }
+        let target: Cell = *self.get_cell(self.get_index(to_x as u32, to_y as u32));
         if target.element_id == ElementId::Empty { return true; }
         if element_def(mover).movement == Movement::Gas { return false; }
 
 
-        if target.lastDisplaced == self.frame { return false; }
+        if target.last_displaced == self.frame { return false; }
         let targetdef: Element = *element_def(target.element_id);
         let fluid: bool = targetdef.movement == Movement::Gas || targetdef.movement == Movement::Liquid;
         fluid && element_def(mover).density > targetdef.density
     }
-    pub fn swap_cells(&mut self, x: i32, y: i32, toX: i32, toY: i32) {
+    pub fn swap_cells(&mut self, x: i32, y: i32, to_x: i32, to_y: i32) {
         let idx = self.get_index(x as u32, y as u32);
-        let to_idx = self.get_index(toX as u32, toY as u32);
+        let to_idx = self.get_index(to_x as u32, to_y as u32);
 
         self.cell.swap(idx, to_idx);
 
         let displaced = &mut self.cell[idx];
-        if displaced.element_id != ElementId::Empty { displaced.lastDisplaced = self.frame }
+        if displaced.element_id != ElementId::Empty { displaced.last_displaced = self.frame }
     }
-    pub fn try_move(&mut self, x: i32, y: i32, toX: i32, toY: i32) -> bool {
-        if !self.can_move_into(self.get_cell_at(x as u32, y as u32, ).element_id, toX, toY) { return false }
-        self.swap_cells(x, y, toX, toY);
+    pub fn try_move(&mut self, x: i32, y: i32, to_x: i32, to_y: i32) -> bool {
+        if !self.can_move_into(self.get_cell_at(x as u32, y as u32, ).element_id, to_x, to_y) { return false }
+        self.swap_cells(x, y, to_x, to_y);
         true
     }
     pub fn try_sideways(&mut self, x: i32, y: i32, dir: i32, reach: i32) -> bool {

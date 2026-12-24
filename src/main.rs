@@ -3,10 +3,11 @@
 pub mod grid;
 pub mod elements;
 pub mod renderer;
+#[warn(non_snake_case)]
 pub mod Ui;
 
 
-use crate::main_vars::{App, update_draw_frame};
+use crate::main_vars::{update_draw_frame, App, KGRID_WIDTH, KPIXEL_SCALE, KGRID_HEIGHT};
 
 
 
@@ -19,9 +20,9 @@ mod main_vars {
 
 
 
-    pub const KgridWidth: u32 = 320;
-    pub const KgridHeight: u32 = 180;
-    pub const KpixelScale: u8 = 4;
+    pub const KGRID_WIDTH: u32 = 320;
+    pub const KGRID_HEIGHT: u32 = 180;
+    pub const KPIXEL_SCALE: u8 = 4;
 
     pub struct App{
         pub grid: Grid,
@@ -34,7 +35,7 @@ mod main_vars {
    
 impl App{
         pub fn new(rl:&mut RaylibHandle, thread: &RaylibThread ) -> Self{
-            let grid = Grid::new(KgridWidth, KgridHeight);
+            let grid = Grid::new(KGRID_WIDTH, KGRID_HEIGHT);
             let render = Renderer::new(rl, thread, &grid);
 
             App
@@ -100,7 +101,7 @@ fn main() {
 
 
         let (mut rl, thread) = raylib::init()
-            .size(1280, 720)
+            .size((KGRID_WIDTH * KPIXEL_SCALE as u32) as i32, (KGRID_HEIGHT * KPIXEL_SCALE as u32) as i32)
             .title("RustGrain")
             .vsync()
             .msaa_4x()
